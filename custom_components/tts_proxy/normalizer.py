@@ -24,6 +24,7 @@ from .date_normalizer import (
 )
 from .emoji_normalizer import EmojiNormalizer, parse_emoji_normalizer
 from .form_data import flatten_config_sections
+from .french_number_words import is_french_language, speakable_number_words
 from .german_number_words import spellout_german_number_with_word_parts
 from .markdown_normalizer import (
     MarkdownCleanupNormalizer,
@@ -96,7 +97,7 @@ class NumberNormalizer:
         if not self.enabled or not self.language:
             return text
 
-        if _is_french(self.language):
+        if is_french_language(self.language):
             text = _FRENCH_ORDINAL_RE.sub(self._replace_french_ordinal_match, text)
         return numeric_text_re(allow_grouped_numbers=self.allow_grouped_numbers).sub(
             self._replace_match, text
@@ -163,7 +164,7 @@ class NumberNormalizer:
                 and _supports_german_word_part_separation(self.language)
             ):
                 return spellout_german_number_with_word_parts(parsed.value)
-            if _is_french(self.language) and isinstance(parsed.value, str):
+            if is_french_language(self.language) and isinstance(parsed.value, str):
                 return _spellout_french_decimal(
                     parsed.value,
                     self.language,
@@ -233,11 +234,6 @@ def _number_locale_hint(number_language: str, output_language: str) -> str:
 def _supports_german_word_part_separation(language: str) -> bool:
     """Return if the selected number spellout language has curated separation."""
     return str(language or "").replace("-", "_").lower() == "de"
-
-
-def _is_french(language: str) -> bool:
-    """Return if a num2words language code is a French variant."""
-    return str(language or "").replace("-", "_").lower().split("_", 1)[0] == "fr"
 
 
 def _spellout_french_decimal(
@@ -530,7 +526,7 @@ def _spellout_number(value: int | str, language: str) -> str:
     except ImportError as err:
         raise NumberNormalizationError("num2words is not available") from err
 
-    return str(num2words(value, lang=language))
+    return speakable_number_words(str(num2words(value, lang=language)), language)
 
 
 def _spellout_ordinal(value: int | str, language: str) -> str:
@@ -540,7 +536,9 @@ def _spellout_ordinal(value: int | str, language: str) -> str:
     except ImportError as err:
         raise NumberNormalizationError("num2words is not available") from err
 
-    return str(num2words(value, lang=language, to="ordinal"))
+    return speakable_number_words(
+        str(num2words(value, lang=language, to="ordinal")), language
+    )
 
 
 def _next_flush_index(

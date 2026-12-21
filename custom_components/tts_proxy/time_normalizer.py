@@ -15,6 +15,7 @@ from .const import (
     CONF_TIME_NORMALIZER_ENABLED,
     CONF_TIME_RANGES_ENABLED,
 )
+from .french_number_words import speakable_number_words
 
 TimeNumberConverter = Callable[[int, str, str], str]
 
@@ -665,4 +666,4 @@ def _spellout_number_as(value: int, language: str, _purpose: str) -> str:
     except ImportError as err:
         raise TimeNormalizationError("num2words is not available") from err
 
-    return str(num2words(value, lang=language))
+    return speakable_number_words(str(num2words(value, lang=language)), language)

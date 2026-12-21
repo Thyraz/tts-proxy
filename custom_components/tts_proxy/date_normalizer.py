@@ -34,6 +34,7 @@ from .const import (
     DATE_RENDERER_CURATED,
     DATE_RENDERER_NUMERIC_FALLBACK,
 )
+from .french_number_words import speakable_number_words
 
 DateNumberConverter = Callable[[int, str, str], str]
 
@@ -1077,9 +1078,12 @@ def _spellout_number_as(value: int, language: str, purpose: str) -> str:
     except ImportError as err:
         raise DateNormalizationError("num2words is not available") from err
 
-    if purpose == "cardinal":
-        return str(num2words(value, lang=language))
-    return str(num2words(value, lang=language, to=purpose))
+    words = (
+        num2words(value, lang=language)
+        if purpose == "cardinal"
+        else num2words(value, lang=language, to=purpose)
+    )
+    return speakable_number_words(str(words), language)
 
 
 def _supported_spellout_languages() -> tuple[str, ...]:

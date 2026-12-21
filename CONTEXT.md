@@ -168,6 +168,10 @@ _Avoid_: zero-padded number, numeric code
 Numeric text with a French ordinal suffix, such as `1er`, `1re`, `2e`, `3ème`, or `21ᵉ`, that the Number Normalizer spells as an ordinal when the Number Spellout Language is a French variant. Malformed combinations such as `2er` stay unchanged.
 _Avoid_: date ordinal, English ordinal suffix
 
+**Speakable French Number Words**:
+The speech-oriented spelling of French number words produced by num2words in the Date, Time, and Number Normalizers. It respells the forms espeak-ng mispronounces, such as `quatre-vingts deux` for `quatre-vingt-deux` and `centhième` for `centième`, and removes plural marks num2words leaves in ordinals, such as `quatre-vingtsième`. It deliberately departs from written French so that the spoken result matches how the digits are read.
+_Avoid_: French spelling fix, espeak workaround
+
 **French Decimal Reading**:
 The Number Normalizer reading of decimal text for French variants, which speaks the fractional part as a whole number after `virgule` and each leading fractional zero separately, such as `douze virgule soixante-quinze` for `12,75`.
 _Avoid_: digit-by-digit fraction

@@ -33,7 +33,7 @@ Unit detection covers common smart-home symbols like `°C`, `%`, `W`, `kWh`, `km
 
 Number detection can optionally handle grouped values such as `20 222,2 kWh` or `20,222.2 kWh`.
 For German number spellout, it can also separate number word parts, for example `2395` -> `zwei-tausend-drei-hundert-fünf-und-neunzig`.
-For French number spellout, decimals are read the French way (`12,75` -> `douze virgule soixante-quinze`) and abbreviated ordinals are spelled out (`2e étage` -> `deuxième étage`).
+For French number spellout, decimals are read the French way (`12,75` -> `douze virgule soixante-quinze`) and abbreviated ordinals are spelled out (`2e étage` -> `deuxième étage`). French number words are spelled for speech rather than for reading, so espeak-based engines such as Piper pronounce them as they would the digits: `82` becomes `quatre-vingts deux` instead of `quatre-vingt-deux`, which espeak reads with a spurious `t`, and `100e` becomes `centhième`.
 
 The configuration UI is available in English, German, and French.
 

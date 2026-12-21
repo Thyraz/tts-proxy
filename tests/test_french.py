@@ -51,6 +51,7 @@ from custom_components.tts_proxy.date_normalizer import (
     supported_date_input_formats,
     supported_date_renderers,
 )
+from custom_components.tts_proxy.french_number_words import speakable_number_words
 from custom_components.tts_proxy.normalizer import NumberNormalizer, normalize_stream
 from custom_components.tts_proxy.time_normalizer import (
     TimeNormalizer,
@@ -374,6 +375,81 @@ class FrenchStreamingTests(unittest.IsolatedAsyncioTestCase):
         )
 
 
+class FrenchSpeakableNumberWordsTests(unittest.TestCase):
+    """French number words are rewritten where espeak-ng mispronounces them."""
+
+    def test_quatre_vingt_followed_by_a_unit_is_respelled(self) -> None:
+        cases = {
+            "quatre-vingt-deux": "quatre-vingts deux",
+            "quatre-vingt-neuf": "quatre-vingts neuf",
+            "quatre-vingt-onze": "quatre-vingts onze",
+            "mille neuf cent quatre-vingt-onze": "mille neuf cent quatre-vingts onze",
+            "cent quatre-vingt-huit mille": "cent quatre-vingts huit mille",
+            "quatre-vingt-deuxième": "quatre-vingts deuxième",
+            "quatre-vingt-neuvième": "quatre-vingts neuvième",
+            "quatre-vingt-onzième": "quatre-vingts onzième",
+        }
+        for words, expected in cases.items():
+            with self.subTest(words=words):
+                self.assertEqual(speakable_number_words(words, "fr"), expected)
+
+    def test_forms_read_correctly_stay_untouched(self) -> None:
+        for words in (
+            "quatre-vingts",
+            "quatre-vingt-un",
+            "quatre-vingt-unième",
+            "quatre-vingt-dix-sept",
+            "quatre-vingt-douze",
+            "quatre-vingt-seize",
+            "quatre-vingt mille",
+            "vingt-deux",
+            "soixante-deux",
+            "vingtième",
+            "millième",
+            "deuxième",
+        ):
+            with self.subTest(words=words):
+                self.assertEqual(speakable_number_words(words, "fr"), words)
+
+    def test_ordinals_ending_in_ntieme_keep_their_t_sound(self) -> None:
+        cases = {
+            "centième": "centhième",
+            "trentième": "trenthième",
+            "soixantième": "soixanthième",
+            "cent quarantième": "cent quaranthième",
+        }
+        for words, expected in cases.items():
+            with self.subTest(words=words):
+                self.assertEqual(speakable_number_words(words, "fr"), expected)
+
+    def test_plural_ordinals_lose_their_plural_mark(self) -> None:
+        cases = {
+            "quatre-vingtsième": "quatre-vingtième",
+            "deux centsième": "deux centhième",
+            "deux millionsième": "deux millionième",
+            "trois milliardsième": "trois milliardième",
+        }
+        for words, expected in cases.items():
+            with self.subTest(words=words):
+                self.assertEqual(speakable_number_words(words, "fr"), expected)
+
+    def test_every_french_variant_is_adjusted(self) -> None:
+        for language in ("fr", "fr_CH", "fr-BE", "FR_ca"):
+            with self.subTest(language=language):
+                self.assertEqual(
+                    speakable_number_words("quatre-vingt-deux", language),
+                    "quatre-vingts deux",
+                )
+
+    def test_other_languages_are_left_untouched(self) -> None:
+        for language in ("", "de", "en", "es", "frr"):
+            with self.subTest(language=language):
+                self.assertEqual(
+                    speakable_number_words("quatre-vingt-deux", language),
+                    "quatre-vingt-deux",
+                )
+
+
 @unittest.skipUnless(HAS_NUM2WORDS, "num2words is not installed")
 class FrenchPipelineTests(unittest.TestCase):
     """End-to-end French processing with the real num2words backend."""
@@ -403,6 +479,33 @@ class FrenchPipelineTests(unittest.TestCase):
             "Le premier mai deux mille vingt-six à treize heures quarante, "
             "il fera vingt et un virgule cinq degrés au deuxième étage et la "
             "consommation sera de mille deux cent cinquante kilowattheures.",
+        )
+
+    def test_spelled_out_numbers_are_adjusted_for_speech(self) -> None:
+        from custom_components.tts_proxy.normalizer import (
+            normalize_text_from_raw_config,
+        )
+
+        raw_config = {
+            CONF_OUTPUT_LANGUAGE: "fr-FR",
+            CONF_DATE_NORMALIZER_ENABLED: True,
+            CONF_TIME_NORMALIZER_ENABLED: True,
+            CONF_TIME_DURATIONS_ENABLED: True,
+            CONF_UNIT_NORMALIZER_ENABLED: True,
+            CONF_NUMBER_NORMALIZER_ENABLED: True,
+            CONF_NUMBER_SPELLOUT_LANGUAGE: "fr",
+        }
+
+        self.assertEqual(
+            normalize_text_from_raw_config(
+                "Le 12/03/1991, 82 visiteurs ont fêté le 100e anniversaire ; "
+                "batterie à 91 %, 80e place, 81 ans, 97,5 km.",
+                raw_config,
+            ),
+            "Le douze mars mille neuf cent quatre-vingts onze, quatre-vingts deux "
+            "visiteurs ont fêté le centhième anniversaire ; batterie à "
+            "quatre-vingts onze pour cent, quatre-vingtième place, "
+            "quatre-vingt-un ans, quatre-vingt-dix-sept virgule cinq kilomètres.",
         )
 
 
