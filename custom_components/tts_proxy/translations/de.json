@@ -263,5 +263,82 @@
       "invalid_number_normalizer": "Wähle eine unterstützte Sprache für ausgeschriebene Zahlen, wenn die Zahlennormalisierung aktiviert ist.",
       "invalid_buffer_config": "Das maximale Pufferlimit muss größer als die minimale Lookahead-Pufferlänge sein."
     }
+  },
+  "selector": {
+    "text_processing_rules": {
+      "fields": {
+        "name": {
+          "name": "Name"
+        },
+        "disabled": {
+          "name": "Deaktiviert"
+        },
+        "mode": {
+          "name": "Modus (Standard: wörtlich)"
+        },
+        "find": {
+          "name": "Suchen (nur wörtlich/Regex)"
+        },
+        "replace": {
+          "name": "Ersetzungs-/Einfügetext (Leerzeichen bleiben erhalten)"
+        },
+        "placements": {
+          "name": "Einfügepositionen (nur Einfügemodus)"
+        },
+        "condition_entity": {
+          "name": "Bedingungs-Entität (optional)"
+        },
+        "condition_state": {
+          "name": "Aktivierender Zustand (roher HA-Zustand, z. B. on oder below_horizon)"
+        },
+        "condition_max_age_seconds": {
+          "name": "Maximales Meldungsalter (Sekunden, optional)"
+        },
+        "case_sensitive": {
+          "name": "Groß-/Kleinschreibung beachten (nur wörtlich/Regex)"
+        }
+      }
+    },
+    "rule_mode": {
+      "options": {
+        "literal": "Wörtliche Ersetzung",
+        "regex": "Regex-Ersetzung",
+        "insert": "Text einfügen"
+      }
+    },
+    "rule_placement": {
+      "options": {
+        "message_start": "Nachrichtenanfang",
+        "line_start": "Zeilenanfänge",
+        "sentence_start": "Satzanfänge"
+      }
+    },
+    "emoji_handling": {
+      "options": {
+        "spell_out": "Emoji ausschreiben",
+        "remove": "Emoji entfernen"
+      }
+    },
+    "date_renderer": {
+      "options": {
+        "curated": "Kuratiert Deutsch/Englisch/Französisch",
+        "numeric_fallback": "Numerischer Fallback"
+      }
+    },
+    "date_input_format": {
+      "options": {
+        "ymd_dash": "JJJJ-MM-TT",
+        "dmy_dot": "TT.MM.JJJJ",
+        "dmy_dot_no_year": "TT.MM.",
+        "dmy_dot_spaced": "TT. MM. JJJJ",
+        "dmy_dot_spaced_no_year": "TT. MM.",
+        "dmy_month_name": "TT[.] Monatsname [JJJJ]",
+        "dmy_slash": "TT/MM/JJJJ",
+        "dmy_slash_no_year": "TT/MM",
+        "mdy_month_name": "Monatsname TT[,] [JJJJ]",
+        "mdy_slash": "MM/TT/JJJJ",
+        "mdy_slash_no_year": "MM/TT"
+      }
+    }
   }
 }

@@ -263,5 +263,82 @@
       "invalid_number_normalizer": "Select a supported Number Spellout Language when the Number Normalizer is enabled.",
       "invalid_buffer_config": "Maximal Buffer Limit must be greater than Minimal Lookahead Buffer Length."
     }
+  },
+  "selector": {
+    "text_processing_rules": {
+      "fields": {
+        "name": {
+          "name": "Name"
+        },
+        "disabled": {
+          "name": "Disabled"
+        },
+        "mode": {
+          "name": "Mode (default: literal)"
+        },
+        "find": {
+          "name": "Find (literal/regex only)"
+        },
+        "replace": {
+          "name": "Replacement / insertion text (spaces are preserved)"
+        },
+        "placements": {
+          "name": "Insertion placements (insert mode only)"
+        },
+        "condition_entity": {
+          "name": "Condition entity (optional)"
+        },
+        "condition_state": {
+          "name": "Activating state (raw HA state, e.g. on or below_horizon)"
+        },
+        "condition_max_age_seconds": {
+          "name": "Maximum report age (seconds, optional)"
+        },
+        "case_sensitive": {
+          "name": "Case-sensitive replacement (literal/regex only)"
+        }
+      }
+    },
+    "rule_mode": {
+      "options": {
+        "literal": "Literal replacement",
+        "regex": "Regex replacement",
+        "insert": "Insert text"
+      }
+    },
+    "rule_placement": {
+      "options": {
+        "message_start": "Message start",
+        "line_start": "Line starts",
+        "sentence_start": "Sentence starts"
+      }
+    },
+    "emoji_handling": {
+      "options": {
+        "spell_out": "Spell out emoji",
+        "remove": "Remove emoji"
+      }
+    },
+    "date_renderer": {
+      "options": {
+        "curated": "Curated German/English/French",
+        "numeric_fallback": "Numeric fallback"
+      }
+    },
+    "date_input_format": {
+      "options": {
+        "ymd_dash": "YYYY-MM-DD",
+        "dmy_dot": "DD.MM.YYYY",
+        "dmy_dot_no_year": "DD.MM.",
+        "dmy_dot_spaced": "DD. MM. YYYY",
+        "dmy_dot_spaced_no_year": "DD. MM.",
+        "dmy_month_name": "DD[.] Month Name [YYYY]",
+        "dmy_slash": "DD/MM/YYYY",
+        "dmy_slash_no_year": "DD/MM",
+        "mdy_month_name": "Month Name DD[,] [YYYY]",
+        "mdy_slash": "MM/DD/YYYY",
+        "mdy_slash_no_year": "MM/DD"
+      }
+    }
   }
 }

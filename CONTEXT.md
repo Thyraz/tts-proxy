@@ -101,7 +101,7 @@ The locale selected for the Unit Normalizer to choose curated unit rendering. It
 _Avoid_: output language, number spellout language
 
 **Curated Unit Renderer**:
-A Unit Normalizer renderer with language-specific spoken unit forms and limited singular/plural handling for curated languages such as German and English.
+A Unit Normalizer renderer with language-specific spoken unit forms and limited singular/plural handling for curated languages such as German, English, and French.
 _Avoid_: generic unit translation
 
 **Generic Unit Fallback**:
@@ -164,6 +164,14 @@ _Avoid_: Target TTS Entity language
 A simple integer token that starts with one or more zeroes and is spoken as individual digits instead of as a mathematical integer, so the written zeroes remain audible.
 _Avoid_: zero-padded number, numeric code
 
+**French Ordinal Abbreviation**:
+Numeric text with a French ordinal suffix, such as `1er`, `1re`, `2e`, `3ème`, or `21ᵉ`, that the Number Normalizer spells as an ordinal when the Number Spellout Language is a French variant. Malformed combinations such as `2er` stay unchanged.
+_Avoid_: date ordinal, English ordinal suffix
+
+**French Decimal Reading**:
+The Number Normalizer reading of decimal text for French variants, which speaks the fractional part as a whole number after `virgule` and each leading fractional zero separately, such as `douze virgule soixante-quinze` for `12,75`.
+_Avoid_: digit-by-digit fraction
+
 **Number Spellout Language**:
 The language selected for a Number Normalizer to spell numeric text as words. It may match the Output Language, but it is a separate configuration choice because number spellout support is not identical to Target TTS Entity language support.
 _Avoid_: output language, TTS language
@@ -173,7 +181,7 @@ An optional built-in normalizer owned by a Proxy TTS Entity that detects configu
 _Avoid_: date replacement rule, natural-language date parser
 
 **Time Normalizer**:
-An optional built-in normalizer owned by a Proxy TTS Entity that detects configured time-like tokens, validates them as either clock times or durations, and replaces them with spoken time text before the Unit Normalizer and Number Normalizer run. It is separate from Replacement Rules because it needs token classification, range validation, and language-specific rendering. The MVP supports curated German and English Time Locales only.
+An optional built-in normalizer owned by a Proxy TTS Entity that detects configured time-like tokens, validates them as either clock times or durations, and replaces them with spoken time text before the Unit Normalizer and Number Normalizer run. It is separate from Replacement Rules because it needs token classification, range validation, and language-specific rendering. It supports curated German, English, and French Time Locales only.
 _Avoid_: time replacement rule
 
 **Time Locale**:
@@ -201,7 +209,7 @@ A tolerated Date Input Format where whitespace appears after numeric date punctu
 _Avoid_: standard date spelling, inferred LLM typo
 
 **Month-Name Date**:
-A Date Input Format that contains a written month name rather than a numeric month, such as `15. August 2025`, `March 15, 2025`, or `15 March`. In the MVP, Month-Name Dates are curated for German and English only.
+A Date Input Format that contains a written month name rather than a numeric month, such as `15. August 2025`, `March 15, 2025`, or `15 March`. Month-Name Dates are curated for German, English, and French only; French also accepts the abbreviated first-day ordinal `1er`.
 _Avoid_: natural-language date
 
 **No-Year Date**:
@@ -225,7 +233,7 @@ The locale selected for the Date Normalizer to choose default Date Input Formats
 _Avoid_: output language, number spellout language
 
 **Date Renderer**:
-The Date Normalizer strategy that turns a validated date into spoken text for a Date Locale. German and English may use curated Date Renderers; other languages require an explicit Numeric Fallback Date Renderer until they are curated.
+The Date Normalizer strategy that turns a validated date into spoken text for a Date Locale. German, English, and French may use curated Date Renderers; other languages require an explicit Numeric Fallback Date Renderer until they are curated.
 _Avoid_: date format, number normalizer
 
 **German Date Context**:

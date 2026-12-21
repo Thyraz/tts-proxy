@@ -52,9 +52,27 @@ from .unit_normalizer import UnitNormalizer, parse_unit_normalizer
 
 _CONTROL_TAG_RE = re.compile(r"(<[^>]*>|\[[^\]]*\])")
 _SENTENCE_PUNCTUATION = ".!?:;"
-_CLOSING_PUNCTUATION = "\"')]}"
+_CLOSING_PUNCTUATION = "\"')]}\u2019\u201d\u00bb"
+# Abbreviated French ordinals such as `1er`, `1re`, `2e`, `3ème` or `21ᵉ`.
+_FRENCH_ORDINAL_RE = re.compile(
+    r"(?<![\w.,:/+\-\u2212\u2013\u2014])"
+    r"(?P<number>\d{1,9})"
+    r"(?P<suffix>ers?|res?|ères?|èmes?|es?|ᵉʳ|ʳᵉ|ᵉˢ|ᵉ)"
+    r"(?![\w+\-\u2212])"
+)
+_FRENCH_MASCULINE_FIRST_SUFFIXES = frozenset({"er", "ers", "ᵉʳ"})
+_FRENCH_FEMININE_FIRST_SUFFIXES = frozenset({"re", "res", "ère", "ères", "ʳᵉ"})
 
 NumberConverter = Callable[[int | str, str], str]
+
+
+_SPELLOUT_ERRORS = (
+    ArithmeticError,
+    ImportError,
+    NotImplementedError,
+    TypeError,
+    ValueError,
+)
 
 
 class NumberNormalizationError(ValueError):
@@ -71,12 +89,15 @@ class NumberNormalizer:
     separate_german_word_parts: bool = False
     locale_hint: str = ""
     converter: NumberConverter | None = None
+    ordinal_converter: NumberConverter | None = None
 
     def normalize(self, text: str) -> str:
         """Spell eligible numeric text as language-specific words."""
         if not self.enabled or not self.language:
             return text
 
+        if _is_french(self.language):
+            text = _FRENCH_ORDINAL_RE.sub(self._replace_french_ordinal_match, text)
         return numeric_text_re(allow_grouped_numbers=self.allow_grouped_numbers).sub(
             self._replace_match, text
         )
@@ -85,6 +106,28 @@ class NumberNormalizer:
     def _number_converter(self) -> NumberConverter:
         """Return the configured converter or the num2words-backed converter."""
         return self.converter or _spellout_number
+
+    @property
+    def _ordinal_converter(self) -> NumberConverter:
+        """Return the configured ordinal converter or the num2words-backed one."""
+        return self.ordinal_converter or _spellout_ordinal
+
+    def _replace_french_ordinal_match(self, match: re.Match[str]) -> str:
+        """Replace one abbreviated French ordinal such as `1er` or `21e`."""
+        value = int(match.group("number"))
+        suffix = match.group("suffix")
+        plural = "s" if suffix.endswith(("s", "ˢ")) else ""
+        if value == 0:
+            return match.group(0)
+        if suffix in _FRENCH_FEMININE_FIRST_SUFFIXES:
+            return match.group(0) if value != 1 else f"première{plural}"
+        if suffix in _FRENCH_MASCULINE_FIRST_SUFFIXES and value != 1:
+            return match.group(0)
+
+        try:
+            return f"{self._ordinal_converter(value, self.language)}{plural}"
+        except _SPELLOUT_ERRORS:
+            return match.group(0)
 
     def _replace_match(self, match: re.Match[str]) -> str:
         """Replace one eligible numeric token."""
@@ -108,13 +151,7 @@ class NumberNormalizer:
                     self._number_converter,
                     negative=parsed.negative,
                 )
-            except (
-                ArithmeticError,
-                ImportError,
-                NotImplementedError,
-                TypeError,
-                ValueError,
-            ):
+            except _SPELLOUT_ERRORS:
                 return number_text
 
         if parsed.value is None:
@@ -126,14 +163,14 @@ class NumberNormalizer:
                 and _supports_german_word_part_separation(self.language)
             ):
                 return spellout_german_number_with_word_parts(parsed.value)
+            if _is_french(self.language) and isinstance(parsed.value, str):
+                return _spellout_french_decimal(
+                    parsed.value,
+                    self.language,
+                    self._number_converter,
+                )
             return str(self._number_converter(parsed.value, self.language))
-        except (
-            ArithmeticError,
-            ImportError,
-            NotImplementedError,
-            TypeError,
-            ValueError,
-        ):
+        except _SPELLOUT_ERRORS:
             return number_text
 
 
@@ -196,6 +233,39 @@ def _number_locale_hint(number_language: str, output_language: str) -> str:
 def _supports_german_word_part_separation(language: str) -> bool:
     """Return if the selected number spellout language has curated separation."""
     return str(language or "").replace("-", "_").lower() == "de"
+
+
+def _is_french(language: str) -> bool:
+    """Return if a num2words language code is a French variant."""
+    return str(language or "").replace("-", "_").lower().split("_", 1)[0] == "fr"
+
+
+def _spellout_french_decimal(
+    value: str,
+    language: str,
+    converter: NumberConverter,
+) -> str:
+    """Spell a decimal the French way: `12,75` -> `douze virgule soixante-quinze`.
+
+    The fractional part is read as a whole number, with each leading zero spoken
+    separately so `1,05` stays distinct from `1,5`.
+    """
+    negative = value.startswith("-")
+    integer_part, fraction_part = value.lstrip("-").split(".", 1)
+    significant_fraction = fraction_part.lstrip("0")
+    if not integer_part.isdigit() or not significant_fraction.isdigit():
+        raise ValueError(f"Unsupported French decimal text: {value!r}")
+
+    zero = str(converter(0, language))
+    words = [
+        str(converter(int(integer_part), language)),
+        "virgule",
+        *(zero for _ in range(len(fraction_part) - len(significant_fraction))),
+        str(converter(int(significant_fraction), language)),
+    ]
+    if negative:
+        words.insert(0, _localized_minus_word(language, converter))
+    return " ".join(words)
 
 
 def normalize_text_from_raw_config(
@@ -461,6 +531,16 @@ def _spellout_number(value: int | str, language: str) -> str:
         raise NumberNormalizationError("num2words is not available") from err
 
     return str(num2words(value, lang=language))
+
+
+def _spellout_ordinal(value: int | str, language: str) -> str:
+    """Spell out an ordinal number with num2words."""
+    try:
+        from num2words import num2words
+    except ImportError as err:
+        raise NumberNormalizationError("num2words is not available") from err
+
+    return str(num2words(value, lang=language, to="ordinal"))
 
 
 def _next_flush_index(

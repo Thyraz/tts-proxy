@@ -25,13 +25,17 @@ Date detection can also spell standalone years within a configured range.
 Some sanity checks are done, to identify numbers that are clearly no years (like 1920 Watts).
 
 German date output also uses a few simple context rules for endings like `dreizehnte` vs `dreizehnter`.
+French date output speaks the first day as an ordinal (`1er mai` -> `premier mai`) and accepts month names with or without accents.
 
-Time detection can spell German and English clock times, time ranges, and optional durations such as `13:40 Uhr`, `2:30pm-3:30pm`, or `01:30:00`.
+Time detection can spell German, English, and French clock times, time ranges, and optional durations such as `13:40 Uhr`, `2:30pm-3:30pm`, `de 9h à 17h30`, or `01:30:00`.
 
-Unit detection covers common smart-home symbols like `°C`, `%`, `W`, `kWh`, `km/h`, `kmh`, `hPa`, and `Mbit/s`. German and English have curated wording; other locales use a conservative fallback.
+Unit detection covers common smart-home symbols like `°C`, `%`, `W`, `kWh`, `km/h`, `kmh`, `hPa`, and `Mbit/s`. German, English, and French have curated wording; other locales use a conservative fallback. French also recognizes the byte symbols `Ko`, `Mo`, and `Go`.
 
 Number detection can optionally handle grouped values such as `20 222,2 kWh` or `20,222.2 kWh`.
 For German number spellout, it can also separate number word parts, for example `2395` -> `zwei-tausend-drei-hundert-fünf-und-neunzig`.
+For French number spellout, decimals are read the French way (`12,75` -> `douze virgule soixante-quinze`) and abbreviated ordinals are spelled out (`2e étage` -> `deuxième étage`).
+
+The configuration UI is available in English, German, and French.
 
 TTS Proxy supports streaming and non-streaming TTS integrations.
 
@@ -103,6 +107,8 @@ Sentence starts use a simple `.`, `!`, or `?` followed by whitespace/newlines, a
 
 - LLM response: `Tomorrow 03/12/2026 the outside temperature will be 25°C.`
 - Possible TTS Proxy output: `Tomorrow March twelfth, twenty twenty-six the outside temperature will be twenty-five degrees.`
+- French LLM response: `Le 1er mai à 13h40, il fera 21,5 °C.`
+- Possible TTS Proxy output: `Le premier mai à treize heures quarante, il fera vingt et un virgule cinq degrés.`
 
 ## Tests
 

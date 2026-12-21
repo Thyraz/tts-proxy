@@ -1,0 +1,344 @@
+{
+  "title": "TTS Proxy",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Créer un TTS Proxy",
+        "description": "Choisissez l'entité TTS cible qui recevra le texte traité.",
+        "data": {
+          "name": "Nom",
+          "target_tts_entity": "Entité TTS cible"
+        }
+      },
+      "details": {
+        "title": "Configurer TTS Proxy",
+        "data": {
+          "preview_text": "Texte d'aperçu"
+        },
+        "data_description": {
+          "preview_text": "Saisissez un exemple de texte pour prévisualiser le texte traité qui serait envoyé à l'entité TTS cible."
+        },
+        "sections": {
+          "general": {
+            "name": "Général",
+            "data": {
+              "output_language": "Langue de sortie"
+            }
+          },
+          "replacements": {
+            "name": "Règles de traitement du texte",
+            "data": {
+              "replacement_rules": " "
+            }
+          },
+          "markdown": {
+            "name": "Nettoyage Markdown",
+            "data": {
+              "markdown_cleanup_enabled": "Activer le nettoyage Markdown",
+              "markdown_strip_emphasis": "Supprimer les marqueurs d'emphase",
+              "markdown_strip_headings": "Supprimer les marqueurs de titre",
+              "markdown_strip_list_markers": "Supprimer les puces de liste",
+              "markdown_strip_tables": "Supprimer la mise en forme des tableaux",
+              "markdown_strip_links": "Réduire les liens Markdown à leur texte",
+              "markdown_remove_plain_urls": "Supprimer les URL brutes",
+              "markdown_strip_inline_code": "Supprimer les accents graves du code en ligne",
+              "markdown_remove_code_blocks": "Supprimer les blocs de code",
+              "markdown_strip_blockquotes": "Supprimer les marqueurs de citation",
+              "markdown_remove_divider_lines": "Supprimer les lignes de séparation",
+              "markdown_strip_strikethrough": "Supprimer les marqueurs de texte barré",
+              "markdown_strip_images": "Réduire la syntaxe d'image au texte alternatif"
+            },
+            "data_description": {
+              "markdown_cleanup_enabled": "Les sous-règles ci-dessous ne s'appliquent que si cet interrupteur général est activé."
+            }
+          },
+          "text_cleanup": {
+            "name": "Nettoyage du texte",
+            "data": {
+              "text_cleanup_replace_line_breaks": "Remplacer les sauts de ligne par des espaces"
+            }
+          },
+          "emoji": {
+            "name": "Normalisation des emoji",
+            "data": {
+              "emoji_normalizer_enabled": "Activer la normalisation des emoji",
+              "emoji_handling": "Traitement des emoji",
+              "emoji_language": "Langue des emoji"
+            }
+          },
+          "dates": {
+            "name": "Normalisation des dates",
+            "data": {
+              "date_normalizer_enabled": "Activer la normalisation des dates",
+              "date_locale": "Paramètres régionaux des dates",
+              "date_renderer": "Rendu des dates",
+              "date_input_formats": "Formats de date reconnus",
+              "date_standalone_years_enabled": "Activer la détection des années isolées",
+              "date_standalone_year_min": "Année isolée minimale",
+              "date_standalone_year_max": "Année isolée maximale"
+            }
+          },
+          "time": {
+            "name": "Normalisation des heures",
+            "data": {
+              "time_normalizer_enabled": "Activer la normalisation des heures",
+              "time_locale": "Paramètres régionaux des heures",
+              "time_ranges_enabled": "Activer la détection des plages horaires",
+              "time_clock_times_enabled": "Activer la détection des heures",
+              "time_durations_enabled": "Activer la détection des durées"
+            },
+            "data_description": {
+              "time_normalizer_enabled": "Les sous-règles ci-dessous ne s'appliquent que si cet interrupteur général est activé."
+            }
+          },
+          "units": {
+            "name": "Normalisation des unités",
+            "data": {
+              "unit_normalizer_enabled": "Activer la normalisation des unités",
+              "unit_locale": "Paramètres régionaux des unités"
+            }
+          },
+          "numbers": {
+            "name": "Normalisation des nombres",
+            "data": {
+              "number_normalizer_enabled": "Activer la normalisation des nombres",
+              "number_allow_grouped_numbers": "Autoriser les nombres groupés",
+              "number_separate_german_word_parts": "Séparer les composants des nombres allemands",
+              "number_spellout_language": "Langue des nombres en toutes lettres"
+            },
+            "data_description": {
+              "number_separate_german_word_parts": "Ne s'applique que si la langue des nombres en toutes lettres est de. Les autres langues utilisent la sortie standard de num2words."
+            }
+          },
+          "streaming": {
+            "name": "Paramètres du streaming TTS",
+            "data": {
+              "safety_tail_chars": "Longueur minimale du tampon d'anticipation",
+              "max_buffer_chars": "Limite maximale du tampon"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_target_tts_entity": "Sélectionnez une entité TTS qui n'est pas un proxy.",
+      "unsupported_output_language": "L'entité TTS cible sélectionnée ne prend pas en charge cette langue de sortie.",
+      "invalid_rule": "Une ou plusieurs règles de traitement du texte sont invalides.",
+      "invalid_emoji_normalizer": "Sélectionnez une langue des emoji prise en charge lorsque l'énonciation des emoji est activée.",
+      "invalid_date_normalizer": "Vérifiez les paramètres régionaux des dates, le rendu des dates, les formats de date reconnus et la plage des années isolées.",
+      "invalid_time_normalizer": "Sélectionnez des paramètres régionaux des heures pris en charge lorsque la normalisation des heures est activée.",
+      "invalid_unit_normalizer": "Sélectionnez des paramètres régionaux des unités lorsque la normalisation des unités est activée.",
+      "invalid_number_normalizer": "Sélectionnez une langue des nombres en toutes lettres prise en charge lorsque la normalisation des nombres est activée.",
+      "invalid_buffer_config": "La limite maximale du tampon doit être supérieure à la longueur minimale du tampon d'anticipation."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configurer TTS Proxy",
+        "description": "Choisissez l'entité TTS cible qui recevra le texte traité.",
+        "data": {
+          "name": "Nom",
+          "target_tts_entity": "Entité TTS cible"
+        }
+      },
+      "details": {
+        "title": "Configurer les détails de TTS Proxy",
+        "data": {
+          "preview_text": "Texte d'aperçu"
+        },
+        "data_description": {
+          "preview_text": "Saisissez un exemple de texte pour prévisualiser le texte traité qui serait envoyé à l'entité TTS cible."
+        },
+        "sections": {
+          "general": {
+            "name": "Général",
+            "data": {
+              "output_language": "Langue de sortie"
+            }
+          },
+          "replacements": {
+            "name": "Règles de traitement du texte",
+            "data": {
+              "replacement_rules": " "
+            }
+          },
+          "markdown": {
+            "name": "Nettoyage Markdown",
+            "data": {
+              "markdown_cleanup_enabled": "Activer le nettoyage Markdown",
+              "markdown_strip_emphasis": "Supprimer les marqueurs d'emphase",
+              "markdown_strip_headings": "Supprimer les marqueurs de titre",
+              "markdown_strip_list_markers": "Supprimer les puces de liste",
+              "markdown_strip_tables": "Supprimer la mise en forme des tableaux",
+              "markdown_strip_links": "Réduire les liens Markdown à leur texte",
+              "markdown_remove_plain_urls": "Supprimer les URL brutes",
+              "markdown_strip_inline_code": "Supprimer les accents graves du code en ligne",
+              "markdown_remove_code_blocks": "Supprimer les blocs de code",
+              "markdown_strip_blockquotes": "Supprimer les marqueurs de citation",
+              "markdown_remove_divider_lines": "Supprimer les lignes de séparation",
+              "markdown_strip_strikethrough": "Supprimer les marqueurs de texte barré",
+              "markdown_strip_images": "Réduire la syntaxe d'image au texte alternatif"
+            },
+            "data_description": {
+              "markdown_cleanup_enabled": "Les sous-règles ci-dessous ne s'appliquent que si cet interrupteur général est activé."
+            }
+          },
+          "text_cleanup": {
+            "name": "Nettoyage du texte",
+            "data": {
+              "text_cleanup_replace_line_breaks": "Remplacer les sauts de ligne par des espaces"
+            }
+          },
+          "emoji": {
+            "name": "Normalisation des emoji",
+            "data": {
+              "emoji_normalizer_enabled": "Activer la normalisation des emoji",
+              "emoji_handling": "Traitement des emoji",
+              "emoji_language": "Langue des emoji"
+            }
+          },
+          "dates": {
+            "name": "Normalisation des dates",
+            "data": {
+              "date_normalizer_enabled": "Activer la normalisation des dates",
+              "date_locale": "Paramètres régionaux des dates",
+              "date_renderer": "Rendu des dates",
+              "date_input_formats": "Formats de date reconnus",
+              "date_standalone_years_enabled": "Activer la détection des années isolées",
+              "date_standalone_year_min": "Année isolée minimale",
+              "date_standalone_year_max": "Année isolée maximale"
+            }
+          },
+          "time": {
+            "name": "Normalisation des heures",
+            "data": {
+              "time_normalizer_enabled": "Activer la normalisation des heures",
+              "time_locale": "Paramètres régionaux des heures",
+              "time_ranges_enabled": "Activer la détection des plages horaires",
+              "time_clock_times_enabled": "Activer la détection des heures",
+              "time_durations_enabled": "Activer la détection des durées"
+            },
+            "data_description": {
+              "time_normalizer_enabled": "Les sous-règles ci-dessous ne s'appliquent que si cet interrupteur général est activé."
+            }
+          },
+          "units": {
+            "name": "Normalisation des unités",
+            "data": {
+              "unit_normalizer_enabled": "Activer la normalisation des unités",
+              "unit_locale": "Paramètres régionaux des unités"
+            }
+          },
+          "numbers": {
+            "name": "Normalisation des nombres",
+            "data": {
+              "number_normalizer_enabled": "Activer la normalisation des nombres",
+              "number_allow_grouped_numbers": "Autoriser les nombres groupés",
+              "number_separate_german_word_parts": "Séparer les composants des nombres allemands",
+              "number_spellout_language": "Langue des nombres en toutes lettres"
+            },
+            "data_description": {
+              "number_separate_german_word_parts": "Ne s'applique que si la langue des nombres en toutes lettres est de. Les autres langues utilisent la sortie standard de num2words."
+            }
+          },
+          "streaming": {
+            "name": "Paramètres du streaming TTS",
+            "data": {
+              "safety_tail_chars": "Longueur minimale du tampon d'anticipation",
+              "max_buffer_chars": "Limite maximale du tampon"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_target_tts_entity": "Sélectionnez une entité TTS qui n'est pas un proxy.",
+      "unsupported_output_language": "L'entité TTS cible sélectionnée ne prend pas en charge cette langue de sortie.",
+      "invalid_rule": "Une ou plusieurs règles de traitement du texte sont invalides.",
+      "invalid_emoji_normalizer": "Sélectionnez une langue des emoji prise en charge lorsque l'énonciation des emoji est activée.",
+      "invalid_date_normalizer": "Vérifiez les paramètres régionaux des dates, le rendu des dates, les formats de date reconnus et la plage des années isolées.",
+      "invalid_time_normalizer": "Sélectionnez des paramètres régionaux des heures pris en charge lorsque la normalisation des heures est activée.",
+      "invalid_unit_normalizer": "Sélectionnez des paramètres régionaux des unités lorsque la normalisation des unités est activée.",
+      "invalid_number_normalizer": "Sélectionnez une langue des nombres en toutes lettres prise en charge lorsque la normalisation des nombres est activée.",
+      "invalid_buffer_config": "La limite maximale du tampon doit être supérieure à la longueur minimale du tampon d'anticipation."
+    }
+  },
+  "selector": {
+    "text_processing_rules": {
+      "fields": {
+        "name": {
+          "name": "Nom"
+        },
+        "disabled": {
+          "name": "Désactivée"
+        },
+        "mode": {
+          "name": "Mode (par défaut : littéral)"
+        },
+        "find": {
+          "name": "Rechercher (littéral/regex uniquement)"
+        },
+        "replace": {
+          "name": "Texte de remplacement / d'insertion (les espaces sont conservés)"
+        },
+        "placements": {
+          "name": "Positions d'insertion (mode insertion uniquement)"
+        },
+        "condition_entity": {
+          "name": "Entité de condition (facultatif)"
+        },
+        "condition_state": {
+          "name": "État déclencheur (état HA brut, p. ex. on ou below_horizon)"
+        },
+        "condition_max_age_seconds": {
+          "name": "Ancienneté maximale du rapport (secondes, facultatif)"
+        },
+        "case_sensitive": {
+          "name": "Remplacement sensible à la casse (littéral/regex uniquement)"
+        }
+      }
+    },
+    "rule_mode": {
+      "options": {
+        "literal": "Remplacement littéral",
+        "regex": "Remplacement par regex",
+        "insert": "Insérer du texte"
+      }
+    },
+    "rule_placement": {
+      "options": {
+        "message_start": "Début du message",
+        "line_start": "Débuts de ligne",
+        "sentence_start": "Débuts de phrase"
+      }
+    },
+    "emoji_handling": {
+      "options": {
+        "spell_out": "Énoncer les emoji",
+        "remove": "Supprimer les emoji"
+      }
+    },
+    "date_renderer": {
+      "options": {
+        "curated": "Linguistique allemand/anglais/français",
+        "numeric_fallback": "Repli numérique"
+      }
+    },
+    "date_input_format": {
+      "options": {
+        "ymd_dash": "AAAA-MM-JJ",
+        "dmy_dot": "JJ.MM.AAAA",
+        "dmy_dot_no_year": "JJ.MM.",
+        "dmy_dot_spaced": "JJ. MM. AAAA",
+        "dmy_dot_spaced_no_year": "JJ. MM.",
+        "dmy_month_name": "JJ[.|er] Nom du mois [AAAA]",
+        "dmy_slash": "JJ/MM/AAAA",
+        "dmy_slash_no_year": "JJ/MM",
+        "mdy_month_name": "Nom du mois JJ[,] [AAAA]",
+        "mdy_slash": "MM/JJ/AAAA",
+        "mdy_slash_no_year": "MM/JJ"
+      }
+    }
+  }
+}
