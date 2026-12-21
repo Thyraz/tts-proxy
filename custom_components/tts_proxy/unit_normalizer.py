@@ -36,10 +36,14 @@ _CURATED_UNIT_LOCALES = (
     "en-NZ",
     "en-US",
     "en-ZA",
+    "fr",
+    "fr-BE",
+    "fr-CA",
+    "fr-CH",
+    "fr-FR",
+    "fr-LU",
 )
 _GENERIC_UNIT_LOCALES = (
-    "fr",
-    "fr-FR",
     "es",
     "es-ES",
     "it",
@@ -65,6 +69,7 @@ class UnitAlias:
     text: str
     key: str
     ignore_case: bool = True
+    language: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,11 +111,11 @@ _UNIT_ALIASES = (
     UnitAlias("A", "ampere", ignore_case=False),
     UnitAlias("B", "byte", ignore_case=False),
     UnitAlias("%", "percent", ignore_case=False),
+    # French byte symbols are case-sensitive so `mo` or `go` stay ordinary words.
+    UnitAlias("Ko", "kilobyte", ignore_case=False, language="fr"),
+    UnitAlias("Mo", "megabyte", ignore_case=False, language="fr"),
+    UnitAlias("Go", "gigabyte", ignore_case=False, language="fr"),
 )
-_EXACT_ALIASES = {alias.text: alias.key for alias in _UNIT_ALIASES}
-_CASEFOLD_ALIASES = {
-    alias.text.casefold(): alias.key for alias in _UNIT_ALIASES if alias.ignore_case
-}
 
 
 def _unit_alias_pattern(alias: UnitAlias) -> str:
@@ -121,22 +126,56 @@ def _unit_alias_pattern(alias: UnitAlias) -> str:
     return escaped
 
 
-_UNIT_PATTERN = "|".join(
-    _unit_alias_pattern(alias)
-    for alias in sorted(_UNIT_ALIASES, key=lambda alias: len(alias.text), reverse=True)
-)
-_UNIT_RE = re.compile(
-    rf"(?P<number>{numeric_text_re(allow_grouped_numbers=False).pattern})"
-    r"\s*"
-    rf"(?P<unit>{_UNIT_PATTERN})"
-    r"(?![\w/])"
-)
-_GROUPED_UNIT_RE = re.compile(
-    rf"(?P<number>{numeric_text_re(allow_grouped_numbers=True).pattern})"
-    r"\s*"
-    rf"(?P<unit>{_UNIT_PATTERN})"
-    r"(?![\w/])"
-)
+@dataclass(frozen=True, slots=True)
+class _UnitMatcher:
+    """Compiled unit detection for one set of written unit aliases."""
+
+    unit_re: re.Pattern[str]
+    grouped_unit_re: re.Pattern[str]
+    exact_aliases: dict[str, str]
+    casefold_aliases: dict[str, str]
+
+    def key(self, unit_text: str) -> str | None:
+        """Return the canonical unit key for written unit text."""
+        return self.exact_aliases.get(unit_text) or self.casefold_aliases.get(
+            unit_text.casefold()
+        )
+
+
+def _build_unit_matcher(aliases: tuple[UnitAlias, ...]) -> _UnitMatcher:
+    """Compile the number-plus-unit regexes and lookup tables for aliases."""
+    unit_pattern = "|".join(
+        _unit_alias_pattern(alias)
+        for alias in sorted(aliases, key=lambda alias: len(alias.text), reverse=True)
+    )
+
+    def compile_unit_re(allow_grouped_numbers: bool) -> re.Pattern[str]:
+        number = numeric_text_re(allow_grouped_numbers=allow_grouped_numbers).pattern
+        return re.compile(
+            rf"(?P<number>{number})\s*(?P<unit>{unit_pattern})(?![\w/])"
+        )
+
+    return _UnitMatcher(
+        unit_re=compile_unit_re(False),
+        grouped_unit_re=compile_unit_re(True),
+        exact_aliases={alias.text: alias.key for alias in aliases},
+        casefold_aliases={
+            alias.text.casefold(): alias.key for alias in aliases if alias.ignore_case
+        },
+    )
+
+
+_SHARED_UNIT_ALIASES = tuple(alias for alias in _UNIT_ALIASES if not alias.language)
+_DEFAULT_UNIT_MATCHER = _build_unit_matcher(_SHARED_UNIT_ALIASES)
+_LANGUAGE_UNIT_MATCHERS = {
+    language: _build_unit_matcher(
+        (
+            *_SHARED_UNIT_ALIASES,
+            *(alias for alias in _UNIT_ALIASES if alias.language == language),
+        )
+    )
+    for language in {alias.language for alias in _UNIT_ALIASES if alias.language}
+}
 
 _GERMAN_UNIT_FORMS = {
     "percent": UnitForms("Prozent"),
@@ -184,6 +223,34 @@ _ENGLISH_UNIT_FORMS = {
     "gigabyte": UnitForms("gigabyte", "gigabytes"),
     "megabit_per_second": UnitForms("megabit per second", "megabits per second"),
 }
+_FRENCH_UNIT_FORMS = {
+    "percent": UnitForms("pour cent"),
+    "watt": UnitForms("watt", "watts"),
+    "kilowatt": UnitForms("kilowatt", "kilowatts"),
+    "watt_hour": UnitForms("wattheure", "wattheures"),
+    "kilowatt_hour": UnitForms("kilowattheure", "kilowattheures"),
+    "volt": UnitForms("volt", "volts"),
+    "ampere": UnitForms("ampère", "ampères"),
+    "milliampere": UnitForms("milliampère", "milliampères"),
+    "kilometer": UnitForms("kilomètre", "kilomètres"),
+    "kilometer_per_hour": UnitForms("kilomètre par heure", "kilomètres par heure"),
+    "meter_per_second": UnitForms("mètre par seconde", "mètres par seconde"),
+    "hectopascal": UnitForms("hectopascal", "hectopascals"),
+    "millibar": UnitForms("millibar", "millibars"),
+    "bar": UnitForms("bar", "bars"),
+    "lux": UnitForms("lux"),
+    "lumen": UnitForms("lumen", "lumens"),
+    "byte": UnitForms("octet", "octets"),
+    "kilobyte": UnitForms("kilooctet", "kilooctets"),
+    "megabyte": UnitForms("mégaoctet", "mégaoctets"),
+    "gigabyte": UnitForms("gigaoctet", "gigaoctets"),
+    "megabit_per_second": UnitForms("mégabit par seconde", "mégabits par seconde"),
+}
+_UNIT_FORMS_BY_LANGUAGE = {
+    "de": _GERMAN_UNIT_FORMS,
+    "en": _ENGLISH_UNIT_FORMS,
+    "fr": _FRENCH_UNIT_FORMS,
+}
 _GENERIC_UNIT_FORMS = _ENGLISH_UNIT_FORMS
 
 
@@ -205,7 +272,10 @@ class UnitNormalizer:
         if not self.enabled or not self.locale:
             return text
 
-        unit_re = _GROUPED_UNIT_RE if self.allow_grouped_numbers else _UNIT_RE
+        matcher = _unit_matcher(self.locale)
+        unit_re = (
+            matcher.grouped_unit_re if self.allow_grouped_numbers else matcher.unit_re
+        )
         return unit_re.sub(self._replace_match, text)
 
     def _replace_match(self, match: re.Match[str]) -> str:
@@ -228,7 +298,7 @@ class UnitNormalizer:
         if parsed is None:
             return match.group(0)
 
-        unit_key = _unit_key(unit_text)
+        unit_key = _unit_matcher(self.locale).key(unit_text)
         if unit_key is None:
             return match.group(0)
 
@@ -285,17 +355,25 @@ def _unit_spoken_text(
 ) -> str:
     """Return spoken text for one unit symbol."""
     language = _language_from_locale(locale)
-    singular = _is_singular(parsed_number)
+    singular = (
+        _is_french_singular(parsed_number)
+        if language == "fr"
+        else _is_singular(parsed_number)
+    )
 
     if unit_key == "celsius":
         if language == "de":
             return "Grad"
+        if language == "fr":
+            return _french_degree_word(singular)
         if language == "en" and _normal_temperature_scale(locale) == "celsius":
             return _degree_word(singular)
         return f"{_degree_word(singular)} Celsius"
     if unit_key == "fahrenheit":
         if language == "de":
             return "Grad Fahrenheit"
+        if language == "fr":
+            return f"{_french_degree_word(singular)} Fahrenheit"
         if language == "en" and _normal_temperature_scale(locale) == "fahrenheit":
             return _degree_word(singular)
         return f"{_degree_word(singular)} Fahrenheit"
@@ -308,24 +386,28 @@ def _unit_spoken_text(
 
 def _unit_forms_for_locale(locale: str) -> dict[str, UnitForms]:
     """Return spoken unit forms for a locale."""
-    language = _language_from_locale(locale)
-    if language == "de":
-        return _GERMAN_UNIT_FORMS
-    if language == "en":
-        return _ENGLISH_UNIT_FORMS
-    return _GENERIC_UNIT_FORMS
+    return _UNIT_FORMS_BY_LANGUAGE.get(
+        _language_from_locale(locale),
+        _GENERIC_UNIT_FORMS,
+    )
 
 
-def _unit_key(unit_text: str) -> str | None:
-    """Return the canonical unit key for written unit text."""
-    return _EXACT_ALIASES.get(unit_text) or _CASEFOLD_ALIASES.get(
-        unit_text.casefold()
+def _unit_matcher(locale: str) -> _UnitMatcher:
+    """Return unit detection including the locale's language-specific aliases."""
+    return _LANGUAGE_UNIT_MATCHERS.get(
+        _language_from_locale(locale),
+        _DEFAULT_UNIT_MATCHER,
     )
 
 
 def _degree_word(singular: bool) -> str:
     """Return singular or plural English degree text."""
     return "degree" if singular else "degrees"
+
+
+def _french_degree_word(singular: bool) -> str:
+    """Return singular or plural French degree text."""
+    return "degré" if singular else "degrés"
 
 
 def _normal_temperature_scale(locale: str) -> str:
@@ -339,6 +421,16 @@ def _is_singular(parsed_number: ParsedNumericText) -> bool:
         return False
     try:
         return abs(Decimal(str(parsed_number.value))) == Decimal(1)
+    except InvalidOperation:
+        return False
+
+
+def _is_french_singular(parsed_number: ParsedNumericText) -> bool:
+    """Return if French grammar keeps the unit singular (absolute value below 2)."""
+    if parsed_number.value is None:
+        return False
+    try:
+        return abs(Decimal(str(parsed_number.value))) < 2
     except InvalidOperation:
         return False
 

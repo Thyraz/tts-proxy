@@ -15,6 +15,7 @@ from .const import (
     CONF_TIME_NORMALIZER_ENABLED,
     CONF_TIME_RANGES_ENABLED,
 )
+from .french_number_words import speakable_number_words
 
 TimeNumberConverter = Callable[[int, str, str], str]
 
@@ -31,6 +32,12 @@ _SUPPORTED_TIME_LOCALES = (
     "en-NZ",
     "en-US",
     "en-ZA",
+    "fr",
+    "fr-BE",
+    "fr-CA",
+    "fr-CH",
+    "fr-FR",
+    "fr-LU",
 )
 _TIME_SUFFIX_RE = r"(?:uhr|a\.m\.|p\.m\.|am|pm)"
 _CLOCK_TIME_RE = re.compile(
@@ -41,7 +48,7 @@ _CLOCK_TIME_RE = re.compile(
 _TIME_RANGE_RE = re.compile(
     rf"(?P<start_hour>\d{{1,2}}):(?P<start_minute>\d{{2}})"
     rf"(?P<start_suffix>\s*{_TIME_SUFFIX_RE})?"
-    r"\s*(?P<marker>-|–|—|bis|to)\s*"
+    r"\s*(?P<marker>-|–|—|bis|to|à)\s*"
     rf"(?P<end_hour>\d{{1,2}}):(?P<end_minute>\d{{2}})"
     rf"(?P<end_suffix>\s*{_TIME_SUFFIX_RE})?",
     re.IGNORECASE,
@@ -54,10 +61,39 @@ _DURATION_HM_SUFFIX_RE = re.compile(
     re.IGNORECASE,
 )
 _STRUCTURAL_PREFIX_CHARS = ".:/+"
+
+
+def _french_clock_time_pattern(prefix: str = "") -> str:
+    """Return a French `13h40` / `13 h 40` / `13h` clock pattern."""
+    return (
+        r"(?<![\w.,:/+])"
+        rf"(?P<{prefix}hour>[01]?\d|2[0-3])\s?h"
+        rf"(?:\s?(?P<{prefix}minute>[0-5]\d))?"
+        r"(?![\w:/+])"
+    )
+
+
+_FRENCH_CLOCK_TIME_RE = re.compile(_french_clock_time_pattern(), re.IGNORECASE)
+_FRENCH_TIME_RANGE_RE = re.compile(
+    _french_clock_time_pattern("start_")
+    + r"\s*(?P<marker>-|–|—)\s*"
+    + _french_clock_time_pattern("end_"),
+    re.IGNORECASE,
+)
+_FRENCH_FEMININE_ONE_RE = re.compile(r"(?:^|(?<=[\s-]))un$")
 _STRUCTURAL_SUFFIX_CHARS = ":/+"
 _CLOCK_MARKER_AFTER_RE = re.compile(
     rf"\s*(?:{_TIME_SUFFIX_RE})(?=$|[\s,.;:!?)\]}}])",
     re.IGNORECASE,
+)
+
+
+_RENDER_ERRORS = (
+    ArithmeticError,
+    ImportError,
+    NotImplementedError,
+    TypeError,
+    ValueError,
 )
 
 
@@ -100,7 +136,13 @@ class TimeNormalizer:
             return text
 
         normalized = text
+        is_french = _language_from_locale(self.locale) == "fr"
         if self.time_ranges_enabled:
+            if is_french:
+                normalized = _FRENCH_TIME_RANGE_RE.sub(
+                    self._replace_french_range_match,
+                    normalized,
+                )
             normalized = _TIME_RANGE_RE.sub(self._replace_range_match, normalized)
         if self.durations_enabled:
             normalized = _DURATION_HMS_RE.sub(
@@ -113,6 +155,11 @@ class TimeNormalizer:
             )
         if self.clock_times_enabled:
             normalized = _CLOCK_TIME_RE.sub(self._replace_clock_match, normalized)
+            if is_french:
+                normalized = _FRENCH_CLOCK_TIME_RE.sub(
+                    self._replace_french_clock_match,
+                    normalized,
+                )
         return normalized
 
     @property
@@ -144,13 +191,27 @@ class TimeNormalizer:
 
         try:
             return _render_time_range(start, end, self.locale, self._converter)
-        except (
-            ArithmeticError,
-            ImportError,
-            NotImplementedError,
-            TypeError,
-            ValueError,
-        ):
+        except _RENDER_ERRORS:
+            return match.group(0)
+
+    def _replace_french_range_match(self, match: re.Match[str]) -> str:
+        """Replace one French `13h-15h` clock-time range match."""
+        start = _french_clock_time(match, "start_")
+        end = _french_clock_time(match, "end_")
+        try:
+            return _render_time_range(start, end, self.locale, self._converter)
+        except _RENDER_ERRORS:
+            return match.group(0)
+
+    def _replace_french_clock_match(self, match: re.Match[str]) -> str:
+        """Replace one French `13h40` clock-time match."""
+        try:
+            return _render_clock_time(
+                _french_clock_time(match),
+                self.locale,
+                self._converter,
+            )
+        except _RENDER_ERRORS:
             return match.group(0)
 
     def _replace_hms_duration_match(self, match: re.Match[str]) -> str:
@@ -170,13 +231,7 @@ class TimeNormalizer:
 
         try:
             return _render_duration(duration, self.locale, self._converter)
-        except (
-            ArithmeticError,
-            ImportError,
-            NotImplementedError,
-            TypeError,
-            ValueError,
-        ):
+        except _RENDER_ERRORS:
             return match.group(0)
 
     def _replace_hm_duration_match(self, match: re.Match[str]) -> str:
@@ -192,13 +247,7 @@ class TimeNormalizer:
 
         try:
             return _render_duration(duration, self.locale, self._converter)
-        except (
-            ArithmeticError,
-            ImportError,
-            NotImplementedError,
-            TypeError,
-            ValueError,
-        ):
+        except _RENDER_ERRORS:
             return match.group(0)
 
     def _replace_clock_match(self, match: re.Match[str]) -> str:
@@ -217,13 +266,7 @@ class TimeNormalizer:
 
         try:
             return _render_clock_time(parsed, self.locale, self._converter)
-        except (
-            ArithmeticError,
-            ImportError,
-            NotImplementedError,
-            TypeError,
-            ValueError,
-        ):
+        except _RENDER_ERRORS:
             return match.group(0)
 
 
@@ -304,6 +347,8 @@ def _parsed_clock_time(
         return None
     if language == "en" and suffix in {"uhr"}:
         return None
+    if language == "fr" and suffix:
+        return None
 
     if suffix in {"am", "pm"}:
         if hour < 1 or hour > 12:
@@ -312,6 +357,15 @@ def _parsed_clock_time(
         return None
 
     return ClockTime(hour=hour, minute=minute, suffix=suffix)
+
+
+def _french_clock_time(match: re.Match[str], prefix: str = "") -> ClockTime:
+    """Return the clock time captured by a French clock pattern."""
+    minute = match.group(f"{prefix}minute")
+    return ClockTime(
+        hour=int(match.group(f"{prefix}hour")),
+        minute=int(minute) if minute else 0,
+    )
 
 
 def _parsed_duration(
@@ -328,6 +382,9 @@ def _parsed_duration(
     return Duration(hours=hours, minutes=minutes, seconds=seconds)
 
 
+_RANGE_SEPARATORS = {"de": "bis", "en": "to", "fr": "à"}
+
+
 def _render_time_range(
     start: ClockTime,
     end: ClockTime,
@@ -335,7 +392,7 @@ def _render_time_range(
     converter: TimeNumberConverter,
 ) -> str:
     """Render one clock-time range."""
-    separator = "bis" if _language_from_locale(locale) == "de" else "to"
+    separator = _RANGE_SEPARATORS.get(_language_from_locale(locale), "to")
     return (
         f"{_render_clock_time(start, locale, converter)} "
         f"{separator} "
@@ -354,6 +411,8 @@ def _render_clock_time(
         return _render_german_clock_time(parsed, converter)
     if language == "en":
         return _render_english_clock_time(parsed, converter)
+    if language == "fr":
+        return _render_french_clock_time(parsed, converter)
     return f"{parsed.hour}:{parsed.minute:02d}"
 
 
@@ -382,6 +441,22 @@ def _render_english_clock_time(
     return " ".join(parts)
 
 
+def _render_french_clock_time(
+    parsed: ClockTime,
+    converter: TimeNumberConverter,
+) -> str:
+    """Render one French 24-hour clock time with feminine counts."""
+    if parsed.hour == 0:
+        hour = "minuit"
+    elif parsed.hour == 12:
+        hour = "midi"
+    else:
+        hour = _french_duration_component(parsed.hour, "heure", converter)
+    if parsed.minute == 0:
+        return hour
+    return f"{hour} {_french_feminine_cardinal(parsed.minute, converter)}"
+
+
 def _render_duration(
     duration: Duration,
     locale: str,
@@ -393,6 +468,8 @@ def _render_duration(
         return _render_german_duration(duration, converter)
     if language == "en":
         return _render_english_duration(duration, converter)
+    if language == "fr":
+        return _render_french_duration(duration, converter)
     return f"{duration.hours}:{duration.minutes:02d}:{duration.seconds:02d}"
 
 
@@ -440,6 +517,38 @@ def _render_english_duration(
     if duration.seconds:
         parts.append(_english_duration_component(duration.seconds, "second", converter))
     return " ".join(parts) if parts else "zero seconds"
+
+
+def _render_french_duration(
+    duration: Duration,
+    converter: TimeNumberConverter,
+) -> str:
+    """Render one French duration."""
+    parts = [
+        _french_duration_component(value, unit, converter)
+        for value, unit in (
+            (duration.hours, "heure"),
+            (duration.minutes, "minute"),
+            (duration.seconds, "seconde"),
+        )
+        if value
+    ]
+    return " ".join(parts) if parts else "zéro seconde"
+
+
+def _french_duration_component(
+    value: int,
+    unit: str,
+    converter: TimeNumberConverter,
+) -> str:
+    """Return a French feminine count with its unit, plural from two."""
+    suffix = "s" if value >= 2 else ""
+    return f"{_french_feminine_cardinal(value, converter)} {unit}{suffix}"
+
+
+def _french_feminine_cardinal(value: int, converter: TimeNumberConverter) -> str:
+    """Spell a French cardinal agreeing with a feminine noun (`une`)."""
+    return _FRENCH_FEMININE_ONE_RE.sub("une", _cardinal(value, "fr", converter))
 
 
 def _german_duration_component(
@@ -519,6 +628,8 @@ def _range_marker_allowed(marker: str, locale: str) -> bool:
         return normalized == "bis"
     if language == "en":
         return normalized == "to"
+    if language == "fr":
+        return normalized == "à"
     return False
 
 
@@ -555,4 +666,4 @@ def _spellout_number_as(value: int, language: str, _purpose: str) -> str:
     except ImportError as err:
         raise TimeNormalizationError("num2words is not available") from err
 
-    return str(num2words(value, lang=language))
+    return speakable_number_words(str(num2words(value, lang=language)), language)

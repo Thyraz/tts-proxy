@@ -333,7 +333,7 @@ def _integer_part_length_is_eligible(integer_part: str) -> bool:
 def _locale_group_separator(locale_hint: str) -> str | None:
     """Return the locale's punctuation group separator when known."""
     language = str(locale_hint or "").replace("_", "-").split("-", 1)[0].lower()
-    if language == "de":
+    if language in {"de", "fr"}:
         return "."
     if language == "en":
         return ","

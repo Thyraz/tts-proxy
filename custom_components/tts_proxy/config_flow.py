@@ -129,6 +129,14 @@ from .unit_normalizer import (
     supported_unit_locales,
 )
 
+# Translation keys resolved by the frontend under `selector.<key>` in strings.json.
+TRANSLATION_KEY_DATE_INPUT_FORMAT = "date_input_format"
+TRANSLATION_KEY_DATE_RENDERER = "date_renderer"
+TRANSLATION_KEY_EMOJI_HANDLING = "emoji_handling"
+TRANSLATION_KEY_RULE_MODE = "rule_mode"
+TRANSLATION_KEY_RULE_PLACEMENT = "rule_placement"
+TRANSLATION_KEY_TEXT_PROCESSING_RULES = "text_processing_rules"
+
 
 class TtsProxyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for TTS Proxy."""
@@ -434,6 +442,7 @@ def _replacement_rules_section_schema(defaults: dict[str, Any]) -> Any:
                         multiple=True,
                         label_field=RULE_NAME,
                         description_field=RULE_FIND,
+                        translation_key=TRANSLATION_KEY_TEXT_PROCESSING_RULES,
                         fields={
                             RULE_NAME: {
                                 "label": "Name",
@@ -463,7 +472,8 @@ def _replacement_rules_section_schema(defaults: dict[str, Any]) -> Any:
                                                 "value": RULE_MODE_INSERT,
                                                 "label": "Insert text",
                                             },
-                                        ]
+                                        ],
+                                        translation_key=TRANSLATION_KEY_RULE_MODE,
                                     )
                                 ),
                             },
@@ -499,6 +509,7 @@ def _replacement_rules_section_schema(defaults: dict[str, Any]) -> Any:
                                                 "label": "Sentence starts",
                                             },
                                         ],
+                                        translation_key=TRANSLATION_KEY_RULE_PLACEMENT,
                                     )
                                 ),
                             },
@@ -636,6 +647,7 @@ def _emoji_section_schema(
                     selector.SelectSelectorConfig(
                         options=_emoji_handling_options(),
                         mode="dropdown",
+                        translation_key=TRANSLATION_KEY_EMOJI_HANDLING,
                     )
                 ),
                 vol.Optional(
@@ -686,6 +698,7 @@ def _date_section_schema(
                     selector.SelectSelectorConfig(
                         options=_date_renderer_options(),
                         mode="dropdown",
+                        translation_key=TRANSLATION_KEY_DATE_RENDERER,
                     )
                 ),
                 vol.Optional(
@@ -696,6 +709,7 @@ def _date_section_schema(
                         options=_date_input_format_options(),
                         multiple=True,
                         mode="list",
+                        translation_key=TRANSLATION_KEY_DATE_INPUT_FORMAT,
                     )
                 ),
                 vol.Optional(
@@ -885,7 +899,7 @@ def _date_input_format_options() -> list[dict[str, str]]:
 def _date_renderer_options() -> list[dict[str, str]]:
     """Return Date Renderer selector options."""
     labels = {
-        "curated": "Curated German/English",
+        "curated": "Curated German/English/French",
         "numeric_fallback": "Numeric fallback",
     }
     return [

@@ -1455,7 +1455,7 @@ class UnitNormalizerTests(unittest.TestCase):
         )
 
     def test_generic_fallback_keeps_temperature_scale_explicit(self) -> None:
-        normalizer = _unit_normalizer(locale="fr-FR")
+        normalizer = _unit_normalizer(locale="es-ES")
 
         self.assertEqual(
             normalizer.normalize("Temp 1°C, 2°F, 3kWh."),
@@ -1761,13 +1761,13 @@ class TimeNormalizerTests(unittest.TestCase):
             parse_time_normalizer(
                 {
                     CONF_TIME_NORMALIZER_ENABLED: True,
-                    CONF_TIME_LOCALE: "fr-FR",
+                    CONF_TIME_LOCALE: "es-ES",
                 }
             )
 
     def test_time_locale_defaults_are_curated(self) -> None:
         self.assertEqual(default_time_locale("de_DE"), "de-DE")
-        self.assertEqual(default_time_locale("fr-FR"), "")
+        self.assertEqual(default_time_locale("es-ES"), "")
         self.assertIn("de-DE", supported_time_locales())
         self.assertIn("en-US", supported_time_locales())
 
@@ -2074,7 +2074,7 @@ class DateNormalizerTests(unittest.TestCase):
 
     def test_defaults_follow_date_locale(self) -> None:
         self.assertEqual(default_date_renderer("de-DE"), DATE_RENDERER_CURATED)
-        self.assertEqual(default_date_renderer("fr-FR"), DATE_RENDERER_NUMERIC_FALLBACK)
+        self.assertEqual(default_date_renderer("es-ES"), DATE_RENDERER_NUMERIC_FALLBACK)
         self.assertIn(
             DATE_INPUT_FORMAT_DMY_DOT,
             default_date_input_formats("de-DE"),
@@ -2100,14 +2100,14 @@ class DateNormalizerTests(unittest.TestCase):
         with (
             patch(
                 "custom_components.tts_proxy.date_normalizer._supported_spellout_languages",
-                return_value=("de", "en", "fr"),
+                return_value=("de", "en", "es"),
             ),
             self.assertRaises(DateNormalizationError),
         ):
             parse_date_normalizer(
                 {
                     CONF_DATE_NORMALIZER_ENABLED: True,
-                    CONF_DATE_LOCALE: "fr-FR",
+                    CONF_DATE_LOCALE: "es-ES",
                     CONF_DATE_RENDERER: DATE_RENDERER_CURATED,
                     CONF_DATE_INPUT_FORMATS: [DATE_INPUT_FORMAT_DMY_DOT],
                 }

@@ -34,6 +34,7 @@ from .const import (
     DATE_RENDERER_CURATED,
     DATE_RENDERER_NUMERIC_FALLBACK,
 )
+from .french_number_words import speakable_number_words
 
 DateNumberConverter = Callable[[int, str, str], str]
 
@@ -113,15 +114,41 @@ _EN_MONTHS = {
     "november": (11, "November"),
     "december": (12, "December"),
 }
+_FR_MONTHS = {
+    "janvier": (1, "janvier"),
+    "février": (2, "février"),
+    "fevrier": (2, "février"),
+    "mars": (3, "mars"),
+    "avril": (4, "avril"),
+    "mai": (5, "mai"),
+    "juin": (6, "juin"),
+    "juillet": (7, "juillet"),
+    "août": (8, "août"),
+    "aout": (8, "août"),
+    "septembre": (9, "septembre"),
+    "octobre": (10, "octobre"),
+    "novembre": (11, "novembre"),
+    "décembre": (12, "décembre"),
+    "decembre": (12, "décembre"),
+}
+_MONTHS_BY_LANGUAGE = {"de": _DE_MONTHS, "en": _EN_MONTHS, "fr": _FR_MONTHS}
+_CURATED_DATE_LANGUAGES = frozenset(_MONTHS_BY_LANGUAGE)
 _MONTH_NAME_RE = re.compile(
     "|".join(
         re.escape(month)
-        for month in sorted({*_DE_MONTHS, *_EN_MONTHS}, key=len, reverse=True)
+        for month in sorted(
+            {month for months in _MONTHS_BY_LANGUAGE.values() for month in months},
+            key=len,
+            reverse=True,
+        )
     ),
     re.IGNORECASE,
 )
+# French writes the first day of a month as an abbreviated ordinal ("1er mai").
+_FRENCH_FIRST_DAY_SUFFIXES = frozenset({"er", "ᵉʳ"})
 _DMY_MONTH_NAME_RE = re.compile(
-    rf"(?P<day>{_DAY_RE})\.?\s+"
+    rf"(?P<day>{_DAY_RE})"
+    rf"(?:\.|(?P<day_suffix>{'|'.join(sorted(_FRENCH_FIRST_DAY_SUFFIXES))}))?\s+"
     rf"(?P<month>{_MONTH_NAME_RE.pattern})"
     rf"(?:\s+(?P<year>{_FULL_YEAR_RE}))?",
     re.IGNORECASE,
@@ -133,8 +160,8 @@ _MDY_MONTH_NAME_RE = re.compile(
     re.IGNORECASE,
 )
 
-_OPENING_BOUNDARY_CHARS = "([{\"\u201e\u201c'"
-_CLOSING_BOUNDARY_CHARS = ")]}\"'\u201c\u201d"
+_OPENING_BOUNDARY_CHARS = "([{\"\u201e\u201c'\u00ab"
+_CLOSING_BOUNDARY_CHARS = ")]}\"'\u201c\u201d\u00bb"
 _SENTENCE_BOUNDARY_CHARS = ".,;:!?"
 _MARKDOWN_EMPHASIS_CHARS = "*_"
 _GERMAN_WEAK_NOMINATIVE_DATE_CONTEXT = {"der", "dieser", "jener", "welcher"}
@@ -156,6 +183,7 @@ _GERMAN_WEAK_OBLIQUE_DATE_CONTEXT = {
 _GERMAN_STRONG_DATIVE_DATE_CONTEXT = {"ab", "nach", "seit", "von", "vor"}
 _STANDALONE_YEAR_SKIP_WORDS = {
     "code",
+    "erreur",
     "error",
     "fehler",
     "fehlercode",
@@ -165,8 +193,16 @@ _STANDALONE_YEAR_SKIP_WORDS = {
     "ids",
     "model",
     "modell",
+    "modele",
+    "modèle",
+    "numero",
+    "numéro",
     "pin",
     "port",
+    "ref",
+    "reference",
+    "réf",
+    "référence",
     "v",
     "version",
 }
@@ -184,13 +220,14 @@ _STANDALONE_YEAR_UNIT_RE = re.compile(
     r"hectopascals?|millibars?|bars?|bytes?|"
     r"kilobytes?|megabytes?|gigabytes?|megabits?|"
     r"kilometers?|kilometres?|millimeters?|millimetres?|"
-    r"meters?|metres?"
+    r"meters?|metres?|"
+    r"degrés?|kilowattheures?|wattheures?|pour\s+cent|octets?|"
+    r"kilooctets?|mégaoctets?|gigaoctets?|mégabits?|"
+    r"kilomètres?|millimètres?|centimètres?|mètres?"
     r")(?=$|[\s,.;:!?)\]}])",
     re.IGNORECASE,
 )
 _NUMERIC_FALLBACK_DATE_LOCALES = (
-    "fr",
-    "fr-FR",
     "es",
     "es-ES",
     "it",
@@ -220,6 +257,12 @@ _CURATED_DATE_LOCALES = (
     "en-NZ",
     "en-US",
     "en-ZA",
+    "fr",
+    "fr-BE",
+    "fr-CA",
+    "fr-CH",
+    "fr-FR",
+    "fr-LU",
 )
 
 
@@ -329,8 +372,15 @@ class DateNormalizer:
         if not _has_date_boundaries(match):
             return match.group(0)
 
-        month = _month_name_value(match.group("month"), _language_from_locale(self.locale))
+        language = _language_from_locale(self.locale)
+        month = _month_name_value(match.group("month"), language)
         if month is None:
+            return match.group(0)
+        if not _is_valid_day_suffix(
+            match.groupdict().get("day_suffix"),
+            int(match.group("day")),
+            language,
+        ):
             return match.group(0)
 
         parsed = _validated_date(
@@ -352,6 +402,8 @@ class DateNormalizer:
             return _render_german_date(parsed, text, start, self._converter)
         if language == "en":
             return _render_english_date(parsed, self.locale, self._converter)
+        if language == "fr":
+            return _render_french_date(parsed, self._converter)
         return _render_numeric_fallback_date(parsed, language, self._converter)
 
     def _replace_standalone_year_match(self, match: re.Match[str]) -> str:
@@ -426,10 +478,10 @@ def parse_date_normalizer(raw_config: Mapping[str, Any]) -> DateNormalizer:
         raise DateNormalizationError("Date Locale is required")
     if renderer not in _SUPPORTED_RENDERERS:
         raise DateNormalizationError(f"Unsupported Date Renderer: {renderer}")
-    if renderer == DATE_RENDERER_CURATED and _language_from_locale(locale) not in {
-        "de",
-        "en",
-    }:
+    if (
+        renderer == DATE_RENDERER_CURATED
+        and _language_from_locale(locale) not in _CURATED_DATE_LANGUAGES
+    ):
         raise DateNormalizationError(
             f"Curated Date Renderer is not available for {locale}"
         )
@@ -473,7 +525,7 @@ def default_date_renderer(locale: str) -> str:
     """Return the default Date Renderer for a Date Locale."""
     return (
         DATE_RENDERER_CURATED
-        if _language_from_locale(locale) in {"de", "en"}
+        if _language_from_locale(locale) in _CURATED_DATE_LANGUAGES
         else DATE_RENDERER_NUMERIC_FALLBACK
     )
 
@@ -509,6 +561,27 @@ def default_date_input_formats(locale: str) -> tuple[str, ...]:
             DATE_INPUT_FORMAT_MDY_SLASH,
             DATE_INPUT_FORMAT_MDY_SLASH_NO_YEAR,
             DATE_INPUT_FORMAT_MDY_MONTH_NAME,
+            DATE_INPUT_FORMAT_YMD_DASH,
+        )
+
+    if language == "fr":
+        if region == "CA":
+            return (
+                DATE_INPUT_FORMAT_YMD_DASH,
+                DATE_INPUT_FORMAT_DMY_MONTH_NAME,
+            )
+        if region == "CH":
+            return (
+                DATE_INPUT_FORMAT_DMY_DOT,
+                DATE_INPUT_FORMAT_DMY_SLASH,
+                DATE_INPUT_FORMAT_DMY_SLASH_NO_YEAR,
+                DATE_INPUT_FORMAT_DMY_MONTH_NAME,
+                DATE_INPUT_FORMAT_YMD_DASH,
+            )
+        return (
+            DATE_INPUT_FORMAT_DMY_SLASH,
+            DATE_INPUT_FORMAT_DMY_SLASH_NO_YEAR,
+            DATE_INPUT_FORMAT_DMY_MONTH_NAME,
             DATE_INPUT_FORMAT_YMD_DASH,
         )
 
@@ -657,7 +730,7 @@ def _has_standalone_year_skip_context(text: str, start: int) -> bool:
 def _previous_words(text: str, end: int, limit: int) -> tuple[str, ...]:
     """Return the previous words before an index."""
     prefix = text[:end].rstrip()
-    words = re.findall(r"[A-Za-zÄÖÜäöüß]+", prefix[-80:])
+    words = re.findall(r"[^\W\d_]+", prefix[-80:])
     return tuple(word.casefold() for word in words[-limit:])
 
 
@@ -839,12 +912,21 @@ def _is_day_month_name_dot(text: str, index: int) -> bool:
 
 def _month_name_value(month_name: str, language: str) -> tuple[int, str] | None:
     """Return a month number and canonical month name for a language."""
-    normalized = month_name.casefold()
-    if language == "de":
-        return _DE_MONTHS.get(normalized)
-    if language == "en":
-        return _EN_MONTHS.get(normalized)
-    return None
+    months = _MONTHS_BY_LANGUAGE.get(language)
+    if months is None:
+        return None
+    return months.get(month_name.casefold())
+
+
+def _is_valid_day_suffix(suffix: str | None, day: int, language: str) -> bool:
+    """Return if an optional ordinal day suffix is valid for a language."""
+    if not suffix:
+        return True
+    return (
+        language == "fr"
+        and day == 1
+        and suffix.casefold() in _FRENCH_FIRST_DAY_SUFFIXES
+    )
 
 
 def _render_german_date(
@@ -879,6 +961,22 @@ def _render_english_date(
         parts = [month, day]
     if parsed.year is not None:
         parts.append(_english_year(parsed.year, converter))
+    return " ".join(parts)
+
+
+def _render_french_date(
+    parsed: ParsedDate,
+    converter: DateNumberConverter,
+) -> str:
+    """Render a French date: ordinal first day, cardinal other days."""
+    day = (
+        converter(parsed.day, "fr", "ordinal")
+        if parsed.day == 1
+        else converter(parsed.day, "fr", "cardinal")
+    )
+    parts = [day, _FR_MONTHS_BY_NUMBER[parsed.month]]
+    if parsed.year is not None:
+        parts.append(converter(parsed.year, "fr", "year"))
     return " ".join(parts)
 
 
@@ -980,9 +1078,12 @@ def _spellout_number_as(value: int, language: str, purpose: str) -> str:
     except ImportError as err:
         raise DateNormalizationError("num2words is not available") from err
 
-    if purpose == "cardinal":
-        return str(num2words(value, lang=language))
-    return str(num2words(value, lang=language, to=purpose))
+    words = (
+        num2words(value, lang=language)
+        if purpose == "cardinal"
+        else num2words(value, lang=language, to=purpose)
+    )
+    return speakable_number_words(str(words), language)
 
 
 def _supported_spellout_languages() -> tuple[str, ...]:
@@ -997,3 +1098,4 @@ def _supported_spellout_languages() -> tuple[str, ...]:
 
 _DE_MONTHS_BY_NUMBER = {number: name for number, name in _DE_MONTHS.values()}
 _EN_MONTHS_BY_NUMBER = {number: name for number, name in _EN_MONTHS.values()}
+_FR_MONTHS_BY_NUMBER = {number: name for number, name in _FR_MONTHS.values()}
